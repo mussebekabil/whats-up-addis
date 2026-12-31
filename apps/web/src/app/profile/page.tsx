@@ -2,20 +2,19 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { authService } from '@/lib/auth';
+import { authService, type SessionUser } from '@/lib/auth';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { ProfileSidebar } from './components/ProfileSidebar';
 import { ProfileDetails } from './components/ProfileDetails';
 import { NotificationSettings } from './components/NotificationSettings';
-import type { User } from '@whats-up-addis/shared';
 
 function ProfileContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const activeTab = searchParams.get('tab') || 'profile';
 
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 

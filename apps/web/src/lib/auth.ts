@@ -1,59 +1,121 @@
 import { api } from './api';
-import type { AuthResponse, User } from '@whats-up-addis/shared';
 
 const TOKEN_KEY = 'whats-up-addis-token';
 
+/**
+ * Better Auth user. `role` is a string that may hold several comma-separated
+ * roles (e.g. `ADMIN,event-poster`) — use helpers in `lib/permissions.ts`.
+ */
+export interface SessionUser {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface AuthResult {
+  user: SessionUser;
+}
+
+interface SessionResponse {
+  session: { id: string; userId: string; expiresAt: string };
+  user: SessionUser;
+}
+
+const storeToken = (token: string | null): void => {
+  if (typeof window === 'undefined') return;
+  if (token) {
+    localStorage.setItem(TOKEN_KEY, token);
+  }
+};
+
+const readTokenHeader = (headers: Headers): string => {
+  const token = headers.get('set-auth-token');
+  if (!token) {
+    throw new Error('Sign in failed: no session token received');
+  }
+  return token;
+};
+
 export const authService = {
-  async login(email: string, password: string): Promise<AuthResponse> {
-    const response = await api.post<AuthResponse>('/api/auth/login', {
-      email,
-      password,
-    });
-
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(TOKEN_KEY, response.tokens.accessToken);
-    }
-
-    return response;
+  async login(email: string, password: string): Promise<SessionUser> {
+    const { data, headers } = await api.postWithHeaders<AuthResult>(
+      '/api/auth/sign-in/email',
+      { email, password }
+    );
+    storeToken(readTokenHeader(headers));
+    return data.user;
   },
 
   async register(
     email: string,
     password: string,
     name: string
-  ): Promise<AuthResponse> {
-    const response = await api.post<AuthResponse>('/api/auth/register', {
-      email,
-      password,
-      name,
-    });
-
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(TOKEN_KEY, response.tokens.accessToken);
-    }
-
-    return response;
+  ): Promise<SessionUser> {
+    const { data, headers } = await api.postWithHeaders<AuthResult>(
+      '/api/auth/sign-up/email',
+      { email, password, name }
+    );
+    storeToken(readTokenHeader(headers));
+    return data.user;
   },
 
-  async getMe(): Promise<User> {
+  async getMe(): Promise<SessionUser> {
     const token = this.getToken();
     if (!token) {
       throw new Error('No token found');
     }
 
-    return api.get<User>('/api/auth/me', token);
+    const session = await api.get<SessionResponse | null>(
+      '/api/auth/get-session',
+      token
+    );
+    if (!session?.user) {
+      this.clearToken();
+      throw new Error('Unauthorized: session expired');
+    }
+    return session.user;
   },
 
-  async getAllUsers(): Promise<User[]> {
+  async listUsers(): Promise<SessionUser[]> {
     const token = this.getToken();
     if (!token) {
       throw new Error('No token found');
     }
 
-    return api.get<User[]>('/api/auth/users', token);
+    const result = await api.get<{ users: SessionUser[] }>(
+      '/api/auth/admin/list-users?limit=500&sortBy=createdAt&sortDirection=desc',
+      token
+    );
+    return result.users;
   },
 
-  logout(): void {
+  async setUserRoles(userId: string, roles: string[]): Promise<SessionUser> {
+    const token = this.getToken();
+    if (!token) {
+      throw new Error('No token found');
+    }
+
+    const result = await api.post<{ user: SessionUser }>(
+      '/api/auth/admin/set-role',
+      { userId, role: roles },
+      token
+    );
+    return result.user;
+  },
+
+  async logout(): Promise<void> {
+    const token = this.getToken();
+    this.clearToken();
+    if (token) {
+      // Best effort: revoke the server session; local sign-out already done.
+      await api.post('/api/auth/sign-out', {}, token).catch(() => undefined);
+    }
+  },
+
+  clearToken(): void {
     if (typeof window !== 'undefined') {
       localStorage.removeItem(TOKEN_KEY);
     }

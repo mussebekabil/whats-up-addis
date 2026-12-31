@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { authService } from '@/lib/auth';
+import { authService, type SessionUser } from '@/lib/auth';
+import { isAdmin } from '@/lib/permissions';
 import { placeCommentService } from '@/lib/place-comments';
-import { PlaceComment, User, Roles } from '@whats-up-addis/shared';
+import { PlaceComment } from '@whats-up-addis/shared';
 import { formatDistanceToNow } from 'date-fns';
 
 interface PlaceCommentsProps {
@@ -11,7 +12,7 @@ interface PlaceCommentsProps {
 }
 
 export default function PlaceComments({ placeId }: PlaceCommentsProps) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
   const [comments, setComments] = useState<PlaceComment[]>([]);
   const [newComment, setNewComment] = useState('');
   const [replyTo, setReplyTo] = useState<string | null>(null);
@@ -173,15 +174,14 @@ export default function PlaceComments({ placeId }: PlaceCommentsProps) {
                 Reply
               </button>
             )}
-            {user &&
-              (user.id === comment.userId || user.role === Roles.Admin) && (
-                <button
-                  onClick={() => handleDeleteComment(comment.id)}
-                  className="font-mono text-[10px] uppercase tracking-widest text-destructive transition-colors hover:text-destructive/10"
-                >
-                  Delete
-                </button>
-              )}
+            {user && (user.id === comment.userId || isAdmin(user)) && (
+              <button
+                onClick={() => handleDeleteComment(comment.id)}
+                className="font-mono text-[10px] uppercase tracking-widest text-destructive transition-colors hover:text-destructive/10"
+              >
+                Delete
+              </button>
+            )}
           </div>
         </div>
       </div>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { authService } from '@/lib/auth';
+import { isAdmin } from '@/lib/permissions';
 import { adminApi, Event } from '@/lib/admin';
 import EventDetailsDialog from '@/components/EventDetailsDialog';
 import Navbar from '@/components/Navbar';
@@ -31,7 +32,7 @@ export default function AdminEventsPage() {
     const checkAuth = async () => {
       try {
         const user = await authService.getMe();
-        if (user.role !== 'ADMIN') {
+        if (!isAdmin(user)) {
           router.push('/');
         }
       } catch {

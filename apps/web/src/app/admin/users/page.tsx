@@ -2,14 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { authService } from '@/lib/auth';
+import { authService, type SessionUser } from '@/lib/auth';
+import { GRANTABLE_ROLES, isAdmin, parseRoles } from '@/lib/permissions';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import type { User } from '@whats-up-addis/shared';
 
 export default function AdminUsersPage() {
   const router = useRouter();
-  const [users, setUsers] = useState<User[]>([]);
+  const [users, setUsers] = useState<SessionUser[]>([]);
+  const [currentUserId, setCurrentUserId] = useState('');
+  const [savingUserId, setSavingUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -17,10 +19,11 @@ export default function AdminUsersPage() {
     const checkAuth = async () => {
       try {
         const user = await authService.getMe();
-        if (user.role !== 'ADMIN') {
+        if (!isAdmin(user)) {
           router.push('/');
           return;
         }
+        setCurrentUserId(user.id);
         fetchUsers();
       } catch {
         router.push('/auth/login');
@@ -33,7 +36,7 @@ export default function AdminUsersPage() {
   const fetchUsers = async () => {
     try {
       setLoading(true);
-      const data = await authService.getAllUsers();
+      const data = await authService.listUsers();
       setUsers(data);
       setError('');
     } catch (err) {
@@ -51,6 +54,29 @@ export default function AdminUsersPage() {
         return 'bg-primary/15 text-primary';
       default:
         return 'bg-muted text-muted-foreground';
+    }
+  };
+
+  const toggleRole = async (target: SessionUser, role: string) => {
+    const current = parseRoles(target.role);
+    const next = current.includes(role)
+      ? current.filter((r) => r !== role)
+      : [...current, role];
+    try {
+      setSavingUserId(target.id);
+      const updated = await authService.setUserRoles(target.id, next);
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === target.id
+            ? { ...u, role: updated?.role ?? next.join(',') }
+            : u
+        )
+      );
+      setError('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update roles');
+    } finally {
+      setSavingUserId(null);
     }
   };
 
@@ -126,7 +152,7 @@ export default function AdminUsersPage() {
                       </th>
                       <th className="px-6 py-3 text-left">
                         <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                          Role
+                          Roles
                         </span>
                       </th>
                       <th className="px-6 py-3 text-left">
@@ -148,12 +174,36 @@ export default function AdminUsersPage() {
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-muted-foreground">
                           {user.email}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span
-                            className={`inline-flex rounded-full px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest ${getRoleBadgeClass(user.role)}`}
-                          >
-                            {user.role}
-                          </span>
+                        <td className="px-6 py-4">
+                          <div className="flex flex-wrap gap-2">
+                            {GRANTABLE_ROLES.map(({ value, label }) => {
+                              const active = parseRoles(user.role).includes(
+                                value
+                              );
+                              const isSelfAdmin =
+                                value === 'ADMIN' && user.id === currentUserId;
+                              return (
+                                <button
+                                  key={value}
+                                  type="button"
+                                  role="switch"
+                                  aria-checked={active}
+                                  disabled={
+                                    savingUserId === user.id || isSelfAdmin
+                                  }
+                                  onClick={() => toggleRole(user, value)}
+                                  className={`inline-flex rounded-full px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest transition-opacity disabled:cursor-not-allowed disabled:opacity-50 ${
+                                    active
+                                      ? getRoleBadgeClass(value)
+                                      : 'border border-border text-muted-foreground/60'
+                                  }`}
+                                >
+                                  {active ? '✓ ' : '+ '}
+                                  {label}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap font-mono text-[11px] text-muted-foreground">
                           {new Date(user.createdAt).toLocaleDateString()}

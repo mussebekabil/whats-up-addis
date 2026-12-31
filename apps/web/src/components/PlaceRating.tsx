@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { authService } from '@/lib/auth';
+import { authService, type SessionUser } from '@/lib/auth';
 import { placeRatingService } from '@/lib/place-ratings';
-import type { PlaceRatingStats, User } from '@whats-up-addis/shared';
+import type { PlaceRatingStats } from '@whats-up-addis/shared';
 
 interface PlaceRatingProps {
   placeId: string;
@@ -14,7 +14,7 @@ interface StarRatingProps {
   rating: number;
   onRate?: (r: number) => void;
   readonly?: boolean;
-  user: User | null;
+  user: SessionUser | null;
 }
 
 function StarRating({
@@ -65,7 +65,7 @@ function StarRating({
 }
 
 export default function PlaceRating({ placeId }: PlaceRatingProps) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
   const [ratingStats, setRatingStats] = useState<PlaceRatingStats | null>(null);
   const [selectedRating, setSelectedRating] = useState(0);
   const [isLoading, setIsLoading] = useState(true);

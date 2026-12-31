@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { authService } from '@/lib/auth';
+import { authService, type SessionUser } from '@/lib/auth';
+import { isAdmin } from '@/lib/permissions';
 import { commentService } from '@/lib/comments';
 import { ratingService } from '@/lib/ratings';
-import { Comment, EventRatingStats, User, Roles } from '@whats-up-addis/shared';
+import { Comment, EventRatingStats } from '@whats-up-addis/shared';
 import { formatDistanceToNow } from 'date-fns';
 
 interface EventEngagementProps {
@@ -12,7 +13,7 @@ interface EventEngagementProps {
 }
 
 export default function EventEngagement({ eventId }: EventEngagementProps) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [ratingStats, setRatingStats] = useState<EventRatingStats | null>(null);
   const [newComment, setNewComment] = useState('');
@@ -226,15 +227,14 @@ export default function EventEngagement({ eventId }: EventEngagementProps) {
                 Reply
               </button>
             )}
-            {user &&
-              (user.id === comment.userId || user.role === Roles.Admin) && (
-                <button
-                  onClick={() => handleDeleteComment(comment.id)}
-                  className="font-mono text-[10px] uppercase tracking-widest text-destructive transition-colors hover:text-destructive/10"
-                >
-                  Delete
-                </button>
-              )}
+            {user && (user.id === comment.userId || isAdmin(user)) && (
+              <button
+                onClick={() => handleDeleteComment(comment.id)}
+                className="font-mono text-[10px] uppercase tracking-widest text-destructive transition-colors hover:text-destructive/10"
+              >
+                Delete
+              </button>
+            )}
           </div>
         </div>
       </div>
