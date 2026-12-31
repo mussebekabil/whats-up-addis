@@ -5,6 +5,9 @@ import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { createAuthMiddleware } from 'better-auth/api';
 import { admin, bearer } from 'better-auth/plugins';
+import { adminAc, defaultStatements } from 'better-auth/plugins/admin/access';
+import { createAccessControl } from 'better-auth/plugins/access';
+import { permissionStatements, rolePermissions } from '@whats-up-addis/shared';
 import { prisma } from '@whats-up-addis/database';
 import {
   hashPassword,
@@ -17,6 +20,25 @@ import {
 // env here as well (idempotent, does not override existing variables).
 const __dirname = dirname(fileURLToPath(import.meta.url));
 config({ path: join(__dirname, '../../../.env') });
+
+// Access control: Better Auth's own `user`/`session` statements plus the
+// event/crawler statements from packages/shared. Role bundles live in shared
+// (`rolePermissions`); ADMIN also gets Better Auth's user administration.
+const ac = createAccessControl({
+  ...defaultStatements,
+  event: permissionStatements.event,
+  crawler: permissionStatements.crawler,
+});
+
+export const accessRoles = Object.fromEntries(
+  Object.entries(rolePermissions).map(([name, statements]) => [
+    name,
+    ac.newRole({
+      ...(name === 'ADMIN' ? adminAc.statements : {}),
+      ...statements,
+    }),
+  ])
+);
 
 const DEFAULT_WEB_ORIGIN = 'http://localhost:3000';
 
@@ -46,9 +68,15 @@ export const auth = betterAuth({
     },
   },
   plugins: [
-    // Role names are stored as-is (USER, ORGANIZER, ..., ADMIN). Permission
-    // bundles and access control come with subtask 02.
-    admin({ defaultRole: 'USER', adminRoles: ['ADMIN'] }),
+    // Role names are stored as-is (USER, ORGANIZER, ..., ADMIN, plus the
+    // fine-grained event-poster/event-approver/event-manager). A user may hold
+    // several roles, comma-separated in the role field.
+    admin({
+      ac,
+      roles: accessRoles,
+      defaultRole: 'USER',
+      adminRoles: ['ADMIN'],
+    }),
     bearer(),
   ],
   hooks: {

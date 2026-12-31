@@ -1,25 +1,29 @@
 import { Router } from 'express';
 import { PlaceController } from '../controllers/place.controller.js';
 import { apiLimiter } from '../middleware/rate-limit.js';
-import { authenticate, optionalAuth } from '../middleware/auth.js';
+import { requireSession, optionalSession } from '../middleware/session.js';
 
 const router = Router();
 const placeController = new PlaceController();
 
 router.get('/', apiLimiter, placeController.getPlaces);
 router.get('/:id', apiLimiter, placeController.getPlaceById);
-router.get('/:id/ratings', optionalAuth, placeController.getRatingStats);
-router.post('/:id/ratings', authenticate, placeController.createOrUpdateRating);
-router.get('/:id/comments', optionalAuth, placeController.getComments);
-router.post('/:id/comments', authenticate, placeController.createComment);
+router.get('/:id/ratings', optionalSession, placeController.getRatingStats);
+router.post(
+  '/:id/ratings',
+  requireSession,
+  placeController.createOrUpdateRating
+);
+router.get('/:id/comments', optionalSession, placeController.getComments);
+router.post('/:id/comments', requireSession, placeController.createComment);
 router.post(
   '/:id/comments/:commentId/like',
-  authenticate,
+  requireSession,
   placeController.toggleLike
 );
 router.delete(
   '/:id/comments/:commentId',
-  authenticate,
+  requireSession,
   placeController.deleteComment
 );
 

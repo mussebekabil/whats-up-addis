@@ -1,25 +1,33 @@
 import { Router } from 'express';
-import { authenticate } from '../middleware/auth.js';
+import { requireSession } from '../middleware/session.js';
 import { UsersController } from '../controllers/users.controller.js';
 
 const router = Router();
 const usersController = new UsersController();
 
-router.get('/me/subscriptions', authenticate, usersController.getSubscriptions);
-router.post('/me/subscriptions', authenticate, usersController.addSubscription);
+router.get(
+  '/me/subscriptions',
+  requireSession,
+  usersController.getSubscriptions
+);
+router.post(
+  '/me/subscriptions',
+  requireSession,
+  usersController.addSubscription
+);
 router.delete(
   '/me/subscriptions/:categoryId',
-  authenticate,
+  requireSession,
   usersController.removeSubscription
 );
 router.get(
   '/me/notification-settings',
-  authenticate,
+  requireSession,
   usersController.getNotificationSettings
 );
 router.put(
   '/me/notification-settings',
-  authenticate,
+  requireSession,
   usersController.updateNotificationSettings
 );
 router.get('/unsubscribe', usersController.unsubscribeGeneric);

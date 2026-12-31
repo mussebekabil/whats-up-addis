@@ -3,5 +3,5 @@ export enum Roles {
   Admin = 'ADMIN',
   Moderator = 'MODERATOR',
   Organizer = 'ORGANIZER',
-  Supporter = 'SUPPORTER',
+  Support = 'SUPPORT',
 }

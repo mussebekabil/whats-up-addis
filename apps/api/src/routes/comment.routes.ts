@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { CommentController } from '../controllers/comment.controller.js';
-import { authenticate, optionalAuth } from '../middleware/auth.js';
+import { requireSession, optionalSession } from '../middleware/session.js';
 
 const router = Router();
 const commentController = new CommentController();
@@ -8,35 +8,35 @@ const commentController = new CommentController();
 // Get comments for an event (public, but shows like status if authenticated)
 router.get(
   '/events/:eventId/comments',
-  optionalAuth,
+  optionalSession,
   commentController.getComments
 );
 
 // Create a comment (requires auth)
 router.post(
   '/events/:eventId/comments',
-  authenticate,
+  requireSession,
   commentController.createComment
 );
 
 // Update a comment (requires auth)
 router.put(
   '/comments/:commentId',
-  authenticate,
+  requireSession,
   commentController.updateComment
 );
 
 // Delete a comment (requires auth)
 router.delete(
   '/comments/:commentId',
-  authenticate,
+  requireSession,
   commentController.deleteComment
 );
 
 // Toggle like on a comment (requires auth)
 router.post(
   '/comments/:commentId/like',
-  authenticate,
+  requireSession,
   commentController.toggleLike
 );
 

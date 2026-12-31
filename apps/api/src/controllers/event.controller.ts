@@ -68,12 +68,7 @@ export class EventController {
 
       const { id } = req.params;
       const data = updateEventSchema.parse(req.body);
-      const event = await eventService.updateEvent(
-        id,
-        data,
-        req.user.id,
-        req.user.role
-      );
+      const event = await eventService.updateEvent(id, data, req.user.id);
       res.json(event);
     } catch (error) {
       next(error);
@@ -87,11 +82,7 @@ export class EventController {
       }
 
       const { id } = req.params;
-      const result = await eventService.deleteEvent(
-        id,
-        req.user.id,
-        req.user.role
-      );
+      const result = await eventService.deleteEvent(id, req.user.id);
       res.json(result);
     } catch (error) {
       next(error);

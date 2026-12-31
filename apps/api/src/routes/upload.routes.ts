@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { uploadController } from '../controllers/upload.controller.js';
-import { authenticate } from '../middleware/auth.js';
+import { requireSession } from '../middleware/session.js';
 
 const router = Router();
 
@@ -60,7 +60,7 @@ const videoUpload = multer({
 });
 
 // All upload routes require authentication
-router.use(authenticate);
+router.use(requireSession);
 
 // Upload a single image
 router.post('/image', imageUpload.single('image'), (req, res) =>
