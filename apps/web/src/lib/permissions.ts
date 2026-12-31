@@ -44,3 +44,51 @@ export const can = (
   parseRoles(user.role).some((r) =>
     rolePermissions[r]?.[resource]?.includes(action)
   );
+
+/** Legacy roles whose bundle includes the event-poster permissions. */
+const POSTER_IMPLYING_ROLES: string[] = [
+  Roles.User,
+  Roles.Organizer,
+  Roles.Support,
+  Roles.Moderator,
+  Roles.Admin,
+];
+
+/** True when any held role effectively grants the event-poster bundle. */
+export const hasEventPosting = (roles: string[]): boolean =>
+  roles.some(
+    (r) =>
+      r === PermissionRoles.EventPoster || POSTER_IMPLYING_ROLES.includes(r)
+  );
+
+/**
+ * Roles after toggling `role` for a person. Returns null when the change is not
+ * possible: it would leave no roles, or strip posting from an admin.
+ * Turning event-poster off also removes the legacy roles that imply it
+ * (a MODERATOR keeps approving via event-approver).
+ */
+export const toggleRoleList = (
+  current: string[],
+  role: string
+): string[] | null => {
+  const isPoster = role === PermissionRoles.EventPoster;
+  const active = isPoster ? hasEventPosting(current) : current.includes(role);
+  let next: string[];
+  if (!active) {
+    next = [...current, role];
+  } else if (isPoster) {
+    if (current.includes(Roles.Admin)) return null;
+    next = current.filter(
+      (r) => r !== role && !POSTER_IMPLYING_ROLES.includes(r)
+    );
+    if (
+      current.includes(Roles.Moderator) &&
+      !next.includes(PermissionRoles.EventApprover)
+    ) {
+      next.push(PermissionRoles.EventApprover);
+    }
+  } else {
+    next = current.filter((r) => r !== role);
+  }
+  return next.length > 0 ? next : null;
+};

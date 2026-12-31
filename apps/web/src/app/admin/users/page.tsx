@@ -3,7 +3,14 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { authService, type SessionUser } from '@/lib/auth';
-import { GRANTABLE_ROLES, isAdmin, parseRoles } from '@/lib/permissions';
+import {
+  GRANTABLE_ROLES,
+  hasEventPosting,
+  isAdmin,
+  parseRoles,
+  toggleRoleList,
+} from '@/lib/permissions';
+import { PermissionRoles } from '@whats-up-addis/shared';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 
@@ -59,9 +66,15 @@ export default function AdminUsersPage() {
 
   const toggleRole = async (target: SessionUser, role: string) => {
     const current = parseRoles(target.role);
-    const next = current.includes(role)
-      ? current.filter((r) => r !== role)
-      : [...current, role];
+    const next = toggleRoleList(current, role);
+    if (!next) {
+      setError(
+        role === PermissionRoles.EventPoster
+          ? 'Posting cannot be removed from this person: admins always can post, and a person must keep at least one role (no role without permissions exists yet).'
+          : 'A person must keep at least one role.'
+      );
+      return;
+    }
     try {
       setSavingUserId(target.id);
       const updated = await authService.setUserRoles(target.id, next);
@@ -177,9 +190,11 @@ export default function AdminUsersPage() {
                         <td className="px-6 py-4">
                           <div className="flex flex-wrap gap-2">
                             {GRANTABLE_ROLES.map(({ value, label }) => {
-                              const active = parseRoles(user.role).includes(
-                                value
-                              );
+                              const held = parseRoles(user.role);
+                              const active =
+                                value === PermissionRoles.EventPoster
+                                  ? hasEventPosting(held)
+                                  : held.includes(value);
                               const isSelfAdmin =
                                 value === 'ADMIN' && user.id === currentUserId;
                               return (
