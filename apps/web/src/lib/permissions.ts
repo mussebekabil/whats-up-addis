@@ -61,11 +61,16 @@ export const hasEventPosting = (roles: string[]): boolean =>
       r === PermissionRoles.EventPoster || POSTER_IMPLYING_ROLES.includes(r)
   );
 
+const withoutNoPermissions = (roles: string[]): string[] =>
+  roles.filter((r) => r !== PermissionRoles.NoPermissions);
+
 /**
  * Roles after toggling `role` for a person. Returns null when the change is not
- * possible: it would leave no roles, or strip posting from an admin.
+ * possible: it would strip posting from an admin.
  * Turning event-poster off also removes the legacy roles that imply it
- * (a MODERATOR keeps approving via event-approver).
+ * (a MODERATOR keeps approving via event-approver). A person left with no
+ * roles gets the zero-permission role, so the role field is never empty;
+ * that role is dropped again as soon as anything else is granted.
  */
 export const toggleRoleList = (
   current: string[],
@@ -75,7 +80,7 @@ export const toggleRoleList = (
   const active = isPoster ? hasEventPosting(current) : current.includes(role);
   let next: string[];
   if (!active) {
-    next = [...current, role];
+    next = [...withoutNoPermissions(current), role];
   } else if (isPoster) {
     if (current.includes(Roles.Admin)) return null;
     next = current.filter(
@@ -90,5 +95,6 @@ export const toggleRoleList = (
   } else {
     next = current.filter((r) => r !== role);
   }
-  return next.length > 0 ? next : null;
+  next = withoutNoPermissions(next);
+  return next.length > 0 ? next : [PermissionRoles.NoPermissions];
 };

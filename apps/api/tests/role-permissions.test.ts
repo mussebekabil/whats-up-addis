@@ -41,6 +41,12 @@ describe('role bundle mapping', () => {
     expect(can('event-manager', 'event', 'approve')).toBe(false);
   });
 
+  it('no-permissions grants nothing at all', () => {
+    for (const action of permissionStatements.event)
+      expect(can('no-permissions', 'event', action)).toBe(false);
+    expect(can('no-permissions', 'crawler', 'manage')).toBe(false);
+  });
+
   it('ADMIN has every event action and crawler management', () => {
     for (const action of permissionStatements.event)
       expect(can('ADMIN', 'event', action)).toBe(true);

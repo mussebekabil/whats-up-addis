@@ -70,8 +70,8 @@ export default function AdminUsersPage() {
     if (!next) {
       setError(
         role === PermissionRoles.EventPoster
-          ? 'Posting cannot be removed from this person: admins always can post, and a person must keep at least one role (no role without permissions exists yet).'
-          : 'A person must keep at least one role.'
+          ? 'Posting cannot be removed from an admin. Remove the Admin role first.'
+          : 'This change is not allowed.'
       );
       return;
     }

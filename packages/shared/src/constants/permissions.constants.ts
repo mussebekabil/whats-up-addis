@@ -22,6 +22,8 @@ export const PermissionRoles = {
   EventPoster: 'event-poster',
   EventApprover: 'event-approver',
   EventManager: 'event-manager',
+  /** Holds no permissions: lets an admin take posting away from a person. */
+  NoPermissions: 'no-permissions',
 } as const;
 
 /** Resources and the actions they support. */
@@ -71,6 +73,7 @@ export const rolePermissions: Record<string, Record<string, string[]>> = {
   [PermissionRoles.EventPoster]: merge(eventPosterPermissions),
   [PermissionRoles.EventApprover]: merge(eventApproverPermissions),
   [PermissionRoles.EventManager]: merge(eventManagerPermissions),
+  [PermissionRoles.NoPermissions]: merge(),
   USER: merge(eventPosterPermissions),
   ORGANIZER: merge(eventPosterPermissions),
   MODERATOR: merge(eventPosterPermissions, eventApproverPermissions),

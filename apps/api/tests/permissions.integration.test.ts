@@ -300,5 +300,17 @@ suite('route permission enforcement (401 / 403)', () => {
       ).toBe(201);
       await setRole('pm-poster', 'USER');
     });
+
+    it('refuses posting once the person is given the no-permissions role', async () => {
+      await setRole('pm-poster', 'USER');
+      expect(
+        (await call('POST', '/api/events', 'pm-poster', newEvent())).status
+      ).toBe(201);
+
+      await setRole('pm-poster', 'no-permissions');
+      const res = await call('POST', '/api/events', 'pm-poster', newEvent());
+      expect(res.status).toBe(403);
+      await setRole('pm-poster', 'USER');
+    });
   });
 });
