@@ -33,7 +33,9 @@ suite('sign-in with migrated (bcrypt) users', () => {
     process.env.BETTER_AUTH_SECRET = 'test-secret-test-secret-test-secret-1234';
     process.env.BETTER_AUTH_URL = 'http://localhost:3001';
     ({ prisma } = await import('@whats-up-addis/database'));
-    ({ auth: { handler } } = await import('../src/auth.js'));
+    ({
+      auth: { handler },
+    } = await import('../src/auth.js'));
 
     await prisma.user.deleteMany({ where: { id: { startsWith: 'si-' } } });
     const hash = await bcrypt.hash(PASSWORD, 10);

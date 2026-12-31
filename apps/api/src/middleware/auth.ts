@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { AppError } from './error-handler.js';
+import { hasRole } from '../utils/roles.js';
 
 export interface AuthRequest extends Request {
   user?: {
@@ -52,7 +53,7 @@ export const authorize = (...roles: string[]) => {
       return next(new AppError(401, 'Unauthorized'));
     }
 
-    if (!roles.includes(req.user.role)) {
+    if (!hasRole(req.user.role, ...roles)) {
       return next(new AppError(403, 'Forbidden'));
     }
 

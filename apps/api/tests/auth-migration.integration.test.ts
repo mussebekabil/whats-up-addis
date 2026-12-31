@@ -104,9 +104,9 @@ suite('legacy user migration', () => {
     expect(await prisma.user.count({ where: { id: { in: ids } } })).toBe(
       ids.length
     );
-    expect(
-      await prisma.account.count({ where: { userId: { in: ids } } })
-    ).toBe(ids.length);
+    expect(await prisma.account.count({ where: { userId: { in: ids } } })).toBe(
+      ids.length
+    );
   });
 
   it('points every foreign key at the new user table', async () => {
