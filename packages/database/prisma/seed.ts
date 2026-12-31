@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { hashPassword } from 'better-auth/crypto';
 
 const prisma = new PrismaClient();
 
@@ -103,17 +104,43 @@ async function main() {
 
   console.log('Place categories seeded successfully');
 
-  // Create a sample admin user (password: admin123)
+  // Ensure at least one ADMIN exists (Better Auth user + credential account).
+  // The password comes from SEED_ADMIN_PASSWORD; it is hashed with scrypt, the
+  // Better Auth default, in the same format Better Auth verifies. An existing
+  // admin account is never overwritten.
+  const adminEmail = 'admin@whatsupaddis.com';
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? 'admin123';
+  if (
+    process.env.NODE_ENV === 'production' &&
+    !process.env.SEED_ADMIN_PASSWORD
+  ) {
+    throw new Error('SEED_ADMIN_PASSWORD is required when seeding production');
+  }
+
   const adminUser = await prisma.user.upsert({
-    where: { email: 'admin@whatsupaddis.com' },
+    where: { email: adminEmail },
     update: {},
     create: {
-      email: 'admin@whatsupaddis.com',
-      passwordHash: '$2b$10$YourHashedPasswordHere', // This should be properly hashed
+      email: adminEmail,
       name: 'Admin User',
       role: 'ADMIN',
+      emailVerified: true,
     },
   });
+
+  const hasCredential = await prisma.account.findFirst({
+    where: { userId: adminUser.id, providerId: 'credential' },
+  });
+  if (!hasCredential) {
+    await prisma.account.create({
+      data: {
+        accountId: adminUser.id,
+        providerId: 'credential',
+        userId: adminUser.id,
+        password: await hashPassword(adminPassword),
+      },
+    });
+  }
 
   console.log('Admin user created:', adminUser.email);
 

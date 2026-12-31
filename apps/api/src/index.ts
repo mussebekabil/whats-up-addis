@@ -19,9 +19,12 @@ register({
 });
 
 import express from 'express';
+import { toNodeHandler } from 'better-auth/node';
 import cors from 'cors';
 import helmet from 'helmet';
 import { prisma } from '@whats-up-addis/database';
+import { auth } from './auth.js';
+import { authLimiter } from './middleware/rate-limit.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { notFoundHandler } from './middleware/not-found.js';
 import healthRoutes from './routes/health.routes.js';
@@ -48,6 +51,28 @@ app.set('trust proxy', isProduction ? 1 : false);
 // Middleware
 app.use(helmet());
 app.use(cors());
+
+// Better Auth (sign-up/sign-in/sign-out/get-session/admin). It reads the raw
+// request body, so it must be mounted BEFORE express.json(). Sign-in and
+// sign-up are rate limited. The legacy JWT routes under the same prefix
+// (register, login, logout, me, users) are skipped here and still handled
+// by authRoutes below until subtask 02 switches the routes over.
+const legacyAuthPaths = new Set([
+  '/register',
+  '/login',
+  '/logout',
+  '/me',
+  '/users',
+]);
+const betterAuthHandler = toNodeHandler(auth);
+app.use('/api/auth/sign-in', authLimiter);
+app.use('/api/auth/sign-up', authLimiter);
+app.all('/api/auth/{*splat}', (req, res, next) => {
+  const subPath = req.path.replace(/^\/api\/auth/, '');
+  if (legacyAuthPaths.has(subPath)) return next();
+  return betterAuthHandler(req, res);
+});
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

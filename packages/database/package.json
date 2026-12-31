@@ -23,6 +23,7 @@
     "@prisma/client": "^6.1.0"
   },
   "devDependencies": {
+    "better-auth": "1.7.32",
     "dotenv-cli": "^7.4.2",
     "prisma": "^6.1.0",
     "tsx": "^4.19.2"

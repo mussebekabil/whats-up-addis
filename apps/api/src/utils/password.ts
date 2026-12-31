@@ -1,14 +1,30 @@
 import bcrypt from 'bcrypt';
+import {
+  hashPassword as hashScrypt,
+  verifyPassword as verifyScrypt,
+} from 'better-auth/crypto';
 
-const SALT_ROUNDS = 10;
+// Legacy hashes (pre Better Auth) are bcrypt. Everything written from now on
+// is scrypt (the Better Auth default).
+const BCRYPT_PREFIX = /^\$2[aby]\$/;
 
-export const hashPassword = async (password: string): Promise<string> => {
-  return bcrypt.hash(password, SALT_ROUNDS);
-};
+export const isBcryptHash = (hash: string): boolean =>
+  BCRYPT_PREFIX.test(hash);
 
-export const comparePassword = async (
-  password: string,
-  hash: string
+/** Hash with the Better Auth default (scrypt). */
+export const hashPassword = (password: string): Promise<string> =>
+  hashScrypt(password);
+
+/**
+ * Verify against either hash format, chosen by prefix: bcrypt for
+ * `$2a$`/`$2b$` hashes, scrypt for anything else.
+ */
+export const verifyPassword = async (
+  hash: string,
+  password: string
 ): Promise<boolean> => {
-  return bcrypt.compare(password, hash);
+  if (isBcryptHash(hash)) {
+    return bcrypt.compare(password, hash);
+  }
+  return verifyScrypt({ hash, password });
 };
