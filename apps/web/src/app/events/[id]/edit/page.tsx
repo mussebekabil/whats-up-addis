@@ -3,14 +3,15 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { authService } from '@/lib/auth';
+import { authService, type SessionUser } from '@/lib/auth';
+import { can } from '@/lib/permissions';
 import { eventService } from '@/lib/events';
 import { categoryService } from '@/lib/categories';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import ImageUpload from '@/components/ImageUpload';
 import VideoUpload from '@/components/VideoUpload';
-import { User, Category, Event, Roles } from '@whats-up-addis/shared';
+import { Category, Event, EventActions } from '@whats-up-addis/shared';
 
 interface EditEventPageProps {
   params: Promise<{ id: string }>;
@@ -24,7 +25,7 @@ const LABEL_CLASS =
 export default function EditEventPage({ params }: EditEventPageProps) {
   const router = useRouter();
   const [eventId, setEventId] = useState<string>('');
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [event, setEvent] = useState<Event | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -63,10 +64,8 @@ export default function EditEventPage({ params }: EditEventPageProps) {
           categoryService.getCategories(),
         ]);
 
-        if (userData.role !== Roles.Admin) {
-          setError(
-            'You do not have permission to edit events. Admin access required.'
-          );
+        if (!can(userData, 'event', EventActions.Manage)) {
+          setError('You do not have permission to edit events.');
           setIsLoading(false);
           return;
         }

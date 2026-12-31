@@ -4,12 +4,33 @@ import {
   UpdateEventInput,
   EventFiltersInput,
   calculatePagination,
-  Roles,
   EventStatus,
+  EventActions,
 } from '@whats-up-addis/shared';
 import { AppError } from '../middleware/error-handler.js';
+import {
+  missingPermissionError,
+  userHasPermission,
+} from '../utils/permissions.js';
 
 export class EventService {
+  /**
+   * `event:manage` may modify any event. Otherwise the user must own the
+   * event and hold the matching own-event permission (update-own/delete-own).
+   */
+  private async assertCanModify(
+    ownerId: string | null,
+    userId: string,
+    ownAction: typeof EventActions.UpdateOwn | typeof EventActions.DeleteOwn
+  ) {
+    if (await userHasPermission(userId, 'event', EventActions.Manage)) return;
+    if (ownerId === userId) {
+      if (await userHasPermission(userId, 'event', ownAction)) return;
+      throw missingPermissionError('event', [ownAction, EventActions.Manage]);
+    }
+    throw missingPermissionError('event', [EventActions.Manage]);
+  }
+
   async getEvents(filters: EventFiltersInput) {
     const {
       categoryId,
@@ -192,12 +213,7 @@ export class EventService {
     return event;
   }
 
-  async updateEvent(
-    id: string,
-    data: UpdateEventInput,
-    userId: string,
-    userRole: string
-  ) {
+  async updateEvent(id: string, data: UpdateEventInput, userId: string) {
     const event = await prisma.event.findUnique({
       where: { id },
     });
@@ -206,10 +222,7 @@ export class EventService {
       throw new AppError(404, 'Event not found');
     }
 
-    // Only allow owner or admin to update
-    if (event.createdBy !== userId && userRole !== Roles.Admin) {
-      throw new AppError(403, 'Not authorized to update this event');
-    }
+    await this.assertCanModify(event.createdBy, userId, EventActions.UpdateOwn);
 
     const { tags, ...eventData } = data;
 
@@ -253,7 +266,7 @@ export class EventService {
     return updatedEvent;
   }
 
-  async deleteEvent(id: string, userId: string, userRole: string) {
+  async deleteEvent(id: string, userId: string) {
     const event = await prisma.event.findUnique({
       where: { id },
     });
@@ -262,10 +275,7 @@ export class EventService {
       throw new AppError(404, 'Event not found');
     }
 
-    // Only allow owner or admin to delete
-    if (event.createdBy !== userId && userRole !== Roles.Admin) {
-      throw new AppError(403, 'Not authorized to delete this event');
-    }
+    await this.assertCanModify(event.createdBy, userId, EventActions.DeleteOwn);
 
     await prisma.event.delete({
       where: { id },

@@ -3,15 +3,15 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { authService } from '@/lib/auth';
-import { User, Roles } from '@whats-up-addis/shared';
+import { authService, type SessionUser } from '@/lib/auth';
+import { isAdmin } from '@/lib/permissions';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import RoundTextPrimary from './ui-nuggets/RoundTextPrimary';
 
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
   const [isDesktopDropdownOpen, setIsDesktopDropdownOpen] = useState(false);
   const [isMobileDropdownOpen, setIsMobileDropdownOpen] = useState(false);
   const desktopDropdownRef = useRef<HTMLDivElement>(null);
@@ -151,7 +151,7 @@ export default function Navbar() {
             >
               Contact
             </Link>
-            {user?.role === Roles.Admin && (
+            {isAdmin(user) && (
               <Link
                 href="/admin/events"
                 className={`font-mono text-xs uppercase tracking-widest transition-opacity hover:opacity-80 ${
@@ -194,7 +194,7 @@ export default function Navbar() {
                         {user.email}
                       </p>
                     </div>
-                    {user.role === Roles.Admin && (
+                    {isAdmin(user) && (
                       <Link
                         href="/admin/events"
                         onClick={() => setIsDesktopDropdownOpen(false)}
@@ -203,7 +203,7 @@ export default function Navbar() {
                         Manage Events
                       </Link>
                     )}
-                    {user.role === Roles.Admin && (
+                    {isAdmin(user) && (
                       <Link
                         href="/admin/users"
                         onClick={() => setIsDesktopDropdownOpen(false)}
@@ -284,7 +284,7 @@ export default function Navbar() {
                         {user.email}
                       </p>
                     </div>
-                    {user.role === Roles.Admin && (
+                    {isAdmin(user) && (
                       <Link
                         href="/admin/events"
                         onClick={() => setIsMobileDropdownOpen(false)}
@@ -293,7 +293,7 @@ export default function Navbar() {
                         Manage Events
                       </Link>
                     )}
-                    {user.role === Roles.Admin && (
+                    {isAdmin(user) && (
                       <Link
                         href="/admin/users"
                         onClick={() => setIsMobileDropdownOpen(false)}

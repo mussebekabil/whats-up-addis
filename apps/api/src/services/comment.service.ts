@@ -4,6 +4,7 @@ import type {
   UpdateCommentInput,
 } from '@whats-up-addis/shared';
 import { Roles } from '@whats-up-addis/shared';
+import { hasRole } from '../utils/roles.js';
 
 export class CommentService {
   async getCommentsByEventId(eventId: string, userId?: string) {
@@ -155,7 +156,7 @@ export class CommentService {
     }
 
     // Only comment owner or admin can delete
-    if (comment.userId !== userId && userRole !== Roles.Admin) {
+    if (comment.userId !== userId && !hasRole(userRole, Roles.Admin)) {
       throw new Error('You can only delete your own comments');
     }
 

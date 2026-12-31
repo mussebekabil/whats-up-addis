@@ -55,3 +55,6 @@ prisma/migrations/*.sql
 # Local scripts
 git-fix.sh
 .telegram-session
+
+# Local planning docs
+docs/epics/

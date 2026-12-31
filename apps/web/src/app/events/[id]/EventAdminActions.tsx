@@ -3,9 +3,10 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { authService } from '@/lib/auth';
+import { authService, type SessionUser } from '@/lib/auth';
+import { can } from '@/lib/permissions';
 import { eventService } from '@/lib/events';
-import { User, Roles } from '@whats-up-addis/shared';
+import { EventActions } from '@whats-up-addis/shared';
 
 interface EventAdminActionsProps {
   eventId: string;
@@ -19,7 +20,7 @@ export default function EventAdminActions({
   telegramSourceUrl,
 }: EventAdminActionsProps) {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -44,7 +45,7 @@ export default function EventAdminActions({
     }
   };
 
-  if (!user || user.role !== Roles.Admin) return null;
+  if (!can(user, 'event', EventActions.Manage)) return null;
 
   return (
     <>

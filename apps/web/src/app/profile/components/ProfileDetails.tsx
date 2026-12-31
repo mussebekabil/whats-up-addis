@@ -1,11 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { authService } from '@/lib/auth';
-import type { User } from '@whats-up-addis/shared';
+import { authService, type SessionUser } from '@/lib/auth';
+import { parseRoles } from '@/lib/permissions';
 
 interface ProfileDetailsProps {
-  user: User;
+  user: SessionUser;
 }
 
 export function ProfileDetails({ user }: ProfileDetailsProps) {
@@ -57,7 +57,7 @@ export function ProfileDetails({ user }: ProfileDetailsProps) {
             </label>
             <p className="mt-1">
               <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-ember/15 text-ember">
-                {user.role}
+                {parseRoles(user.role).join(', ') || 'USER'}
               </span>
             </p>
           </div>

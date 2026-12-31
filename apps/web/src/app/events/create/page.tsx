@@ -3,14 +3,15 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { authService } from '@/lib/auth';
+import { authService, type SessionUser } from '@/lib/auth';
+import { can } from '@/lib/permissions';
 import { eventService } from '@/lib/events';
 import { categoryService } from '@/lib/categories';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import ImageUpload from '@/components/ImageUpload';
 import VideoUpload from '@/components/VideoUpload';
-import { User, Category, Roles } from '@whats-up-addis/shared';
+import { Category, EventActions } from '@whats-up-addis/shared';
 
 const INPUT_CLASS =
   'w-full rounded-xl border border-input bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20';
@@ -21,7 +22,7 @@ function CreateEventForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const duplicateId = searchParams.get('duplicate');
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -53,9 +54,9 @@ function CreateEventForm() {
           authService.getMe(),
           categoryService.getCategories(),
         ]);
-        if (!userData) {
+        if (!can(userData, 'event', EventActions.Create)) {
           setError(
-            'Please register to create events. You can register by clicking the "Register" button in the top-right corner.'
+            'You do not have permission to post events. Ask an admin to grant it.'
           );
           setIsLoading(false);
           return;

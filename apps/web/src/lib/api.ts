@@ -11,10 +11,10 @@ class ApiClient {
     this.baseUrl = baseUrl;
   }
 
-  private async request<T>(
+  private async requestWithHeaders<T>(
     endpoint: string,
     options: FetchOptions = {}
-  ): Promise<T> {
+  ): Promise<{ data: T; headers: Headers }> {
     const { token, ...fetchOptions } = options;
 
     const headers: Record<string, string> = {
@@ -33,12 +33,33 @@ class ApiClient {
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({
-        error: 'An error occurred',
+        message: 'An error occurred',
       }));
-      throw new Error(error.error || 'An error occurred');
+      // Better Auth and the migrated API routes return `{ message }`; legacy
+      // routes return `{ error }`.
+      throw new Error(error.message || error.error || 'An error occurred');
     }
 
-    return response.json();
+    const data = (await response.json().catch(() => null)) as T;
+    return { data, headers: response.headers };
+  }
+
+  private async request<T>(
+    endpoint: string,
+    options: FetchOptions = {}
+  ): Promise<T> {
+    return (await this.requestWithHeaders<T>(endpoint, options)).data;
+  }
+
+  /** POST that also returns response headers (e.g. `set-auth-token`). */
+  async postWithHeaders<T>(
+    endpoint: string,
+    data: unknown
+  ): Promise<{ data: T; headers: Headers }> {
+    return this.requestWithHeaders<T>(endpoint, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
   }
 
   async get<T>(endpoint: string, token?: string): Promise<T> {

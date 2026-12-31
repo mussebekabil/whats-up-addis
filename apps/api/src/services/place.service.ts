@@ -7,6 +7,7 @@ import {
   Roles,
 } from '@whats-up-addis/shared';
 import { AppError } from '../middleware/error-handler.js';
+import { hasRole } from '../utils/roles.js';
 
 export class PlaceService {
   async getPlaces(filters: PlaceFiltersInput) {
@@ -283,7 +284,7 @@ export class PlaceService {
       throw new Error('Comment not found');
     }
 
-    if (comment.userId !== userId && userRole !== Roles.Admin) {
+    if (comment.userId !== userId && !hasRole(userRole, Roles.Admin)) {
       throw new Error('You can only delete your own comments');
     }
 

@@ -1,13 +1,14 @@
+import { randomUUID } from 'crypto';
 import { prisma } from '@whats-up-addis/database';
 import { RegisterInput, LoginInput } from '@whats-up-addis/shared';
-import { hashPassword, comparePassword } from '../utils/password.js';
+import { hashPassword, verifyPassword } from '../utils/password.js';
 import { generateToken } from '../utils/jwt.js';
 import { AppError } from '../middleware/error-handler.js';
 
 export class AuthService {
   async register(data: RegisterInput) {
     const existingUser = await prisma.user.findUnique({
-      where: { email: data.email },
+      where: { email: data.email.toLowerCase() },
     });
 
     if (existingUser) {
@@ -16,11 +17,19 @@ export class AuthService {
 
     const passwordHash = await hashPassword(data.password);
 
+    // The user and its credential account live in the Better Auth tables.
+    // Emails are stored lower-cased, as Better Auth looks them up that way.
     const user = await prisma.user.create({
       data: {
-        email: data.email,
+        email: data.email.toLowerCase(),
         name: data.name,
-        passwordHash,
+        accounts: {
+          create: {
+            accountId: randomUUID(),
+            providerId: 'credential',
+            password: passwordHash,
+          },
+        },
       },
     });
 
@@ -46,17 +55,18 @@ export class AuthService {
 
   async login(data: LoginInput) {
     const user = await prisma.user.findUnique({
-      where: { email: data.email },
+      where: { email: data.email.toLowerCase() },
+      include: {
+        accounts: { where: { providerId: 'credential' }, take: 1 },
+      },
     });
+    const storedHash = user?.accounts[0]?.password;
 
-    if (!user) {
+    if (!user || !storedHash) {
       throw new AppError(401, 'Invalid credentials');
     }
 
-    const isPasswordValid = await comparePassword(
-      data.password,
-      user.passwordHash
-    );
+    const isPasswordValid = await verifyPassword(storedHash, data.password);
 
     if (!isPasswordValid) {
       throw new AppError(401, 'Invalid credentials');

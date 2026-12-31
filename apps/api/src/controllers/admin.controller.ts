@@ -2,10 +2,13 @@ import { Response, NextFunction } from 'express';
 import {
   createCrawlerSourceSchema,
   updateCrawlerSourceSchema,
+  EventActions,
   EventStatus,
 } from '@whats-up-addis/shared';
 import { AdminService } from '../services/admin.service.js';
 import { AuthRequest } from '../middleware/auth.js';
+import { AppError } from '../middleware/error-handler.js';
+import { assertPermission } from '../utils/permissions.js';
 
 const adminService = new AdminService();
 
@@ -104,6 +107,18 @@ export class AdminController {
       if (!Object.values(EventStatus).includes(status)) {
         return res.status(400).json({ error: 'Invalid status value' });
       }
+
+      if (!req.user) throw new AppError(401, 'You need to sign in to do this');
+
+      // Accepting needs approve, rejecting needs reject, resetting to
+      // pending needs manage. `manage` overrides approve/reject.
+      const needed =
+        status === EventStatus.Accepted
+          ? [EventActions.Approve, EventActions.Manage]
+          : status === EventStatus.Rejected
+            ? [EventActions.Reject, EventActions.Manage]
+            : [EventActions.Manage];
+      await assertPermission(req.user.id, 'event', needed);
 
       const event = await adminService.updateEventStatus(id, status);
       res.json(event);
